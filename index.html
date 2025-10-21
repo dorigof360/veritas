@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veritas: Detector de Contenido</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-active {
+            border-color: #3b82f6;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        .tab-inactive {
+            border-color: transparent;
+            color: #6b7280;
+        }
+        .loader {
+            border-top-color: #3498db;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .result-card {
+            border-left-width: 4px;
+        }
+        .result-authentic { border-left-color: #22c55e; }
+        .result-altered { border-left-color: #ef4444; }
+        .result-context { border-left-color: #eab308; }
+        .result-info { border-left-color: #3b82f6; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-3xl bg-white rounded-xl shadow-lg p-6 md:p-8 space-y-6">
+        <!-- Encabezado -->
+        <div class="text-center">
+            <div class="flex items-center justify-center space-x-3">
+                <svg class="w-8 h-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639l4.433-7.447A1.012 1.012 0 017.25 4h9.5a1.012 1.012 0 01.782.375l4.433 7.447a1.012 1.012 0 010 .639l-4.433 7.447A1.012 1.012 0 0116.75 20h-9.5a1.012 1.012 0 01-.782-.375L2.036 12.322zM15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <h1 class="text-3xl font-bold text-gray-800">Veritas</h1>
+            </div>
+            <p class="text-gray-500 mt-2">Tu asistente IA para la detección de noticias falsas y contenido alterado.</p>
+        </div>
+
+        <!-- Pestañas de selección -->
+        <div class="border-b border-gray-200">
+            <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+                <button id="tab-text" class="tab-active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Analizar Texto
+                </button>
+                <button id="tab-image" class="tab-inactive whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Analizar Imagen
+                </button>
+                <button id="tab-video" class="tab-inactive whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Analizar Video
+                </button>
+            </nav>
+        </div>
+
+        <!-- Contenedores de contenido -->
+        <div id="content-text" class="space-y-4">
+            <p class="text-sm text-gray-600">Pega el texto de una noticia, un titular o un párrafo para verificar su veracidad con fuentes actualizadas.</p>
+            <textarea id="text-input" class="w-full h-32 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Pega aquí el texto a analizar..."></textarea>
+        </div>
+
+        <div id="content-image" class="hidden space-y-4">
+            <p class="text-sm text-gray-600">Sube una imagen para buscar su origen, contexto y posibles signos de manipulación digital.</p>
+            <input id="image-input" type="file" accept="image/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+            <img id="image-preview" class="hidden max-h-64 mx-auto rounded-lg shadow-md" />
+        </div>
+
+        <div id="content-video" class="hidden space-y-4">
+            <p class="text-sm text-gray-600">El análisis forense de videos es complejo. Esta herramienta te guiará sobre cómo investigar su autenticidad.</p>
+            <input id="video-input" type="file" accept="video/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+            <p id="video-filename" class="text-center text-gray-700 font-mono text-sm"></p>
+        </div>
+
+        <!-- Botón de Analizar -->
+        <div>
+            <button id="analyze-button" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300 flex items-center justify-center space-x-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <span>Analizar Contenido</span>
+            </button>
+        </div>
+
+        <!-- Sección de Resultados -->
+        <div id="result-section" class="hidden pt-6 border-t border-gray-200">
+            <!-- Loader -->
+            <div id="loader" class="hidden flex flex-col items-center justify-center space-y-3">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12"></div>
+                <p class="text-gray-600 font-medium">Analizando... Esto puede tardar unos segundos.</p>
+            </div>
+            <!-- Contenedor de resultado -->
+            <div id="result-content" class="hidden space-y-4">
+                 <!-- Aquí se inyectará el resultado dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Referencias a elementos del DOM
+    const tabs = {
+        text: document.getElementById('tab-text'),
+        image: document.getElementById('tab-image'),
+        video: document.getElementById('tab-video'),
+    };
+    const contents = {
+        text: document.getElementById('content-text'),
+        image: document.getElementById('content-image'),
+        video: document.getElementById('content-video'),
+    };
+    const inputs = {
+        text: document.getElementById('text-input'),
+        image: document.getElementById('image-input'),
+        video: document.getElementById('video-input'),
+    };
+    const imagePreview = document.getElementById('image-preview');
+    const videoFilename = document.getElementById('video-filename');
+    const analyzeButton = document.getElementById('analyze-button');
+    const resultSection = document.getElementById('result-section');
+    const loader = document.getElementById('loader');
+    const resultContent = document.getElementById('result-content');
+    
+    let activeTab = 'text';
+
+    // Manejo de pestañas
+    Object.keys(tabs).forEach(tabKey => {
+        tabs[tabKey].addEventListener('click', () => {
+            if (activeTab === tabKey) return;
+            tabs[activeTab].classList.replace('tab-active', 'tab-inactive');
+            contents[activeTab].classList.add('hidden');
+            activeTab = tabKey;
+            tabs[activeTab].classList.replace('tab-inactive', 'tab-active');
+            contents[activeTab].classList.remove('hidden');
+            resultSection.classList.add('hidden');
+            resultContent.innerHTML = '';
+            imagePreview.classList.add('hidden');
+            videoFilename.textContent = '';
+        });
+    });
+
+    // Preview de imagen
+    inputs.image.addEventListener('change', () => {
+        const file = inputs.image.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                imagePreview.classList.remove('hidden');
+            }
+            reader.readAsDataURL(file);
+            resultSection.classList.add('hidden');
+            resultContent.innerHTML = '';
+        }
+    });
+
+    // Mostrar nombre de archivo de video
+    inputs.video.addEventListener('change', () => {
+        const file = inputs.video.files[0];
+        if (file) {
+            videoFilename.textContent = `Archivo seleccionado: ${file.name}`;
+            resultSection.classList.add('hidden');
+            resultContent.innerHTML = '';
+        }
+    });
+
+    // Botón de Analizar
+    analyzeButton.addEventListener('click', () => {
+        resultSection.classList.remove('hidden');
+        loader.classList.remove('hidden');
+        resultContent.classList.add('hidden');
+        resultContent.innerHTML = '';
+
+        switch (activeTab) {
+            case 'text':
+                analyzeText();
+                break;
+            case 'image':
+                analyzeImage();
+                break;
+            case 'video':
+                analyzeVideo();
+                break;
+        }
+    });
+
+    // --- LÓGICA DE ANÁLISIS ---
+
+    const apiKey = ""; 
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+    // Función para manejar reintentos con backoff exponencial
+    async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+        for (let i = 0; i < retries; i++) {
+            try {
+                const response = await fetch(url, options);
+                if (response.ok) return response;
+                // No registrar errores 4xx/5xx en consola, solo reintentar
+            } catch (error) {
+                // No registrar errores de red en consola
+            }
+            await new Promise(res => setTimeout(res, delay * (i + 1)));
+        }
+        throw new Error("La solicitud a la API falló después de varios intentos.");
+    }
+    
+    // Función para convertir archivo a base64
+    const toBase64 = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = error => reject(error);
+    });
+
+    // Función para extraer fuentes
+    function getSources(candidate) {
+        let sources = [];
+        const groundingMetadata = candidate.groundingMetadata;
+        if (groundingMetadata && groundingMetadata.groundingAttributions) {
+            sources = groundingMetadata.groundingAttributions
+                .map(attribution => ({
+                    uri: attribution.web?.uri,
+                    title: attribution.web?.title,
+                }))
+                .filter(source => source.uri && source.title);
+        }
+        return sources;
+    }
+
+    // --- FUNCIONES DE ANÁLISIS ESPECIALIZADAS ---
+
+    async function analyzeText() {
+        const userQuery = inputs.text.value;
+        if (!userQuery.trim()) {
+            displayError("Por favor, ingresa un texto para analizar.");
+            return;
+        }
+
+        const systemPrompt = `Eres un asistente de fact-checking llamado Veritas. Tu objetivo es analizar la veracidad del texto proporcionado por el usuario de forma neutral y objetiva.
+        1.  Usa la herramienta de búsqueda para encontrar información relevante de múltiples fuentes confiables (medios de comunicación reconocidos, agencias de noticias, instituciones académicas).
+        2.  Compara la afirmación del usuario con la información encontrada.
+        3.  Evalúa el contexto. ¿La información es actual o se está usando fuera de contexto?
+        4.  Redacta una conclusión clara y concisa. Comienza con un veredicto en negrita: **VERIFICADO**, **FALSO**, **ENGAÑOSO**, **SIN EVIDENCIA SUFICIENTE** o **CONTEXTO IMPORTANTE**.
+        5.  Explica tu razonamiento en un párrafo.
+        6.  Finalmente, lista las fuentes principales que consultaste para llegar a tu conclusión. No inventes fuentes.`;
+
+        const payload = {
+            contents: [{ parts: [{ text: userQuery }] }],
+            tools: [{ "google_search": {} }],
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+        };
+
+        try {
+            const response = await fetchWithRetry(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            const candidate = result.candidates?.[0];
+            if (candidate?.content?.parts?.[0]?.text) {
+                renderResult(candidate.content.parts[0].text, getSources(candidate));
+            } else {
+                throw new Error("Respuesta inesperada de la API.");
+            }
+        } catch (error) {
+            displayError("Hubo un error al analizar el texto. Por favor, intenta de nuevo.");
+        }
+    }
+
+    async function analyzeImage() {
+        const file = inputs.image.files[0];
+        if (!file) {
+            displayError("Por favor, selecciona una imagen para analizar.");
+            return;
+        }
+
+        const base64Image = await toBase64(file);
+        const systemPrompt = `Eres un asistente de análisis de imágenes llamado Veritas. Tu objetivo es investigar la autenticidad y el contexto de la imagen proporcionada.
+        1.  Describe objetivamente lo que ves en la imagen.
+        2.  Utiliza la búsqueda para encontrar el origen de esta imagen en la web. ¿Es una foto de archivo? ¿Pertenece a un evento noticioso específico? ¿Cuándo y dónde apareció por primera vez?
+        3.  Analiza si la imagen está siendo usada en un contexto engañoso (por ejemplo, una foto antigua presentada como un evento actual).
+        4.  Observa la imagen en busca de posibles inconsistencias visuales que puedan sugerir manipulación digital (sombras extrañas, bordes borrosos, texto inconsistente, etc.), pero sé cauteloso y no hagas acusaciones sin fundamento.
+        5.  Redacta una conclusión. Comienza con un veredicto en negrita: **IMAGEN AUTÉNTICA**, **CONTEXTO ENGAÑOSO**, **POTENCIALMENTE ALTERADA** o **SIN INFORMACIÓN CONCLUYENTE**.
+        6.  Explica tu razonamiento y presenta la evidencia encontrada (por ejemplo, enlaces a la primera vez que la imagen apareció en línea).`;
+
+        const payload = {
+            contents: [{
+                role: "user",
+                parts: [
+                    { text: "Analiza la siguiente imagen para detectar si es falsa o está fuera de contexto." },
+                    { inlineData: { mimeType: file.type, data: base64Image } }
+                ]
+            }],
+            tools: [{ "google_search": {} }],
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+        };
+        
+        try {
+            const response = await fetchWithRetry(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            const candidate = result.candidates?.[0];
+            if (candidate?.content?.parts?.[0]?.text) {
+                renderResult(candidate.content.parts[0].text, getSources(candidate));
+            } else {
+                 throw new Error("Respuesta inesperada de la API.");
+            }
+        } catch (error) {
+            displayError("Hubo un error al analizar la imagen. Por favor, intenta de nuevo.");
+        }
+    }
+
+    function analyzeVideo() {
+        const file = inputs.video.files[0];
+        if (!file) {
+            displayError("Por favor, selecciona un video para analizar.");
+            return;
+        }
+
+        const videoAnalysisResult = `
+            <div class="result-card result-info p-4 bg-blue-50 rounded-lg">
+                <h3 class="font-bold text-lg text-blue-800 mb-2">Análisis Guiado de Video</h3>
+                <p class="text-gray-700">El análisis forense automático de videos es extremadamente complejo y requiere herramientas avanzadas. Veritas no puede determinar automáticamente si un video es un "deepfake" o está manipulado, pero puedes seguir estos pasos para investigarlo tú mismo:</p>
+                <ul class="list-disc list-inside mt-4 space-y-2 text-gray-600">
+                    <li><strong>Búsqueda Inversa de Miniaturas:</strong> Toma capturas de pantalla de momentos clave del video y realiza una búsqueda inversa de imágenes (puedes usar Google Images) para ver si los fotogramas aparecen en otro contexto.</li>
+                    <li><strong>Análisis de Metadatos:</strong> Usa herramientas en línea para ver los metadatos del archivo. A veces, la fecha de creación o el software de edición pueden revelar información.</li>
+                    <li><strong>Observa en Cámara Lenta:</strong> Reproduce el video a baja velocidad y busca inconsistencias visuales, como parpadeos extraños en los ojos, bordes borrosos alrededor de la cara, o una iluminación que no coincide con el entorno.</li>
+                    <li><strong>Busca la Fuente Original:</strong> Intenta rastrear quién publicó el video por primera vez. ¿Es una fuente confiable o una cuenta anónima en redes sociales?</li>
+                </ul>
+            </div>`;
+        loader.classList.add('hidden');
+        resultContent.innerHTML = videoAnalysisResult;
+        resultContent.classList.remove('hidden');
+    }
+
+    // --- FUNCIONES DE RENDERIZADO ---
+
+    function renderResult(text, sources = []) {
+        // Mapeo de veredictos a clases CSS
+        const verdictMap = {
+            "VERIFICADO": "result-authentic",
+            "FALSO": "result-altered",
+            "ENGAÑOSO": "result-context",
+            "CONTEXTO IMPORTANTE": "result-context",
+            "IMAGEN AUTÉNTICA": "result-authentic",
+            "CONTEXTO ENGAÑOSO": "result-context",
+            "POTENCIALMENTE ALTERADA": "result-altered"
+        };
+
+        // Convertir markdown a HTML (solo negritas)
+        const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        const lines = formattedText.split('\n');
+        const verdictLine = lines[0] || '';
+        const bodyText = lines.slice(1).join('<br>');
+
+        let verdictClass = 'result-info'; // Clase por defecto
+        for (const key in verdictMap) {
+            if (verdictLine.includes(key)) {
+                verdictClass = verdictMap[key];
+                break;
+            }
+        }
+
+        let sourcesHtml = '';
+        if (sources.length > 0) {
+            sourcesHtml += '<h4 class="font-semibold text-gray-700 mt-4">Fuentes Consultadas:</h4>';
+            sourcesHtml += '<ul class="list-disc list-inside text-sm space-y-1">';
+            sources.forEach(source => {
+                sourcesHtml += `<li><a href="${source.uri}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">${source.title}</a></li>`;
+            });
+            sourcesHtml += '</ul>';
+        }
+
+        const resultHtml = `
+            <div class="result-card ${verdictClass} p-4 bg-gray-50 rounded-lg">
+                <div class="prose max-w-none text-gray-800">
+                    ${verdictLine}
+                    <p class="mt-2">${bodyText}</p>
+                    ${sourcesHtml}
+                </div>
+            </div>
+        `;
+
+        loader.classList.add('hidden');
+        resultContent.innerHTML = resultHtml;
+        resultContent.classList.remove('hidden');
+    }
+
+    function displayError(message) {
+        const errorHtml = `
+            <div class="result-card result-altered p-4 bg-red-50 rounded-lg">
+                <h3 class="font-bold text-lg text-red-800">Error</h3>
+                <p class="text-gray-700">${message}</p>
+            </div>`;
+        loader.classList.add('hidden');
+        resultContent.innerHTML = errorHtml;
+        resultContent.classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>
